@@ -1,0 +1,204 @@
+// DOM elements
+const operationSelect = document.getElementById('operation');
+const rowsAInput = document.getElementById('rowsA');
+const colsAInput = document.getElementById('colsA');
+const rowsBInput = document.getElementById('rowsB');
+const colsBInput = document.getElementById('colsB');
+const sizeBContainer = document.getElementById('sizeB');
+const generateBtn = document.getElementById('generateBtn');
+const matricesInputDiv = document.getElementById('matricesInput');
+const computeBtn = document.getElementById('computeBtn');
+const resetBtn = document.getElementById('resetBtn');
+const resultMatrixDiv = document.getElementById('resultMatrix');
+
+// Utility functions
+function createMatrixInputs(container, name, rows, cols) {
+  const tbl = document.createElement('table');
+  tbl.classList.add('matrix');
+  const caption = document.createElement('caption');
+  caption.textContent = name;
+  tbl.appendChild(caption);
+  for (let i = 0; i < rows; i++) {
+    const tr = document.createElement('tr');
+    for (let j = 0; j < cols; j++) {
+      const td = document.createElement('td');
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.value = '0';
+      inp.dataset.row = i;
+      inp.dataset.col = j;
+      td.appendChild(inp);
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+  container.appendChild(tbl);
+  return tbl;
+}
+
+function readMatrix(table) {
+  const rows = table.rows.length - 1; // caption counts as row 0
+  const cols = table.rows[1].cells.length;
+  const matrix = [];
+  for (let i = 1; i <= rows; i++) {
+    const rowArr = [];
+    for (let j = 0; j < cols; j++) {
+      const val = parseFloat(table.rows[i].cells[j].querySelector('input').value);
+      rowArr.push(isNaN(val) ? 0 : val);
+    }
+    matrix.push(rowArr);
+  }
+  return matrix;
+}
+
+function renderMatrix(matrix, container) {
+  container.innerHTML = ''; // clear previous
+  const tbl = document.createElement('table');
+  tbl.classList.add('matrix');
+  matrix.forEach(row => {
+    const tr = document.createElement('tr');
+    row.forEach(cell => {
+      const td = document.createElement('td');
+      td.textContent = cell;
+      tr.appendChild(td);
+    });
+    tbl.appendChild(tr);
+  });
+  container.appendChild(tbl);
+}
+
+// Matrix operation functions
+function addMatrices(A, B) {
+  const rows = A.length, cols = A[0].length;
+  const C = [];
+  for (let i = 0; i < rows; i++) {
+    C[i] = [];
+    for (let j = 0; j < cols; j++) {
+      C[i][j] = A[i][j] + B[i][j];
+    }
+  }
+  return C;
+}
+
+function subtractMatrices(A, B) {
+  const rows = A.length, cols = A[0].length;
+  const C = [];
+  for (let i = 0; i < rows; i++) {
+    C[i] = [];
+    for (let j = 0; j < cols; j++) {
+      C[i][j] = A[i][j] - B[i][j];
+    }
+  }
+  return C;
+}
+
+function multiplyMatrices(A, B) {
+  const rowsA = A.length, colsA = A[0].length;
+  const rowsB = B.length, colsB = B[0].length;
+  if (colsA !== rowsB) {
+    alert('Number of columns in A must equal number of rows in B for multiplication.');
+    throw new Error('Invalid dimensions for multiplication');
+  }
+  const C = [];
+  for (let i = 0; i < rowsA; i++) {
+    C[i] = [];
+    for (let j = 0; j < colsB; j++) {
+      let sum = 0;
+      for (let k = 0; k < colsA; k++) {
+        sum += A[i][k] * B[k][j];
+      }
+      C[i][j] = sum;
+    }
+  }
+  return C;
+}
+
+function transposeMatrix(A) {
+  const rows = A.length, cols = A[0].length;
+  const C = [];
+  for (let i = 0; i < cols; i++) {
+    C[i] = [];
+    for (let j = 0; j < rows; j++) {
+      C[i][j] = A[j][i];
+    }
+  }
+  return C;
+}
+
+// Event handlers
+operationSelect.addEventListener('change', () => {
+  const op = operationSelect.value;
+  if (op === 'transpose') {
+    sizeBContainer.style.display = 'none';
+  } else {
+    sizeBContainer.style.display = 'block';
+  }
+});
+
+generateBtn.addEventListener('click', () => {
+  matricesInputDiv.innerHTML = '';
+  const rowsA = parseInt(rowsAInput.value, 10);
+  const colsA = parseInt(colsAInput.value, 10);
+  if (isNaN(rowsA) || isNaN(colsA) || rowsA < 1 || colsA < 1) {
+    alert('Enter valid size for Matrix A.');
+    return;
+  }
+
+  createMatrixInputs(matricesInputDiv, 'Matrix A', rowsA, colsA);
+
+  const op = operationSelect.value;
+  if (op !== 'transpose') {
+    const rowsB = parseInt(rowsBInput.value, 10);
+    const colsB = parseInt(colsBInput.value, 10);
+    if (isNaN(rowsB) || isNaN(colsB) || rowsB < 1 || colsB < 1) {
+      alert('Enter valid size for Matrix B.');
+      return;
+    }
+    createMatrixInputs(matricesInputDiv, 'Matrix B', rowsB, colsB);
+  }
+});
+
+computeBtn.addEventListener('click', () => {
+  const op = operationSelect.value;
+  const tables = matricesInputDiv.querySelectorAll('table.matrix');
+  if (tables.length === 0) {
+    alert('Please generate matrices first.');
+    return;
+  }
+  const A = readMatrix(tables[0]);
+  let result;
+  try {
+    if (op === 'add') {
+      const B = readMatrix(tables[1]);
+      if (A.length !== B.length || A[0].length !== B[0].length) {
+        alert('Matrices must be same size for addition.');
+        return;
+      }
+      result = addMatrices(A, B);
+    } else if (op === 'subtract') {
+      const B = readMatrix(tables[1]);
+      if (A.length !== B.length || A[0].length !== B[0].length) {
+        alert('Matrices must be same size for subtraction.');
+        return;
+      }
+      result = subtractMatrices(A, B);
+    } else if (op === 'multiply') {
+      const B = readMatrix(tables[1]);
+      result = multiplyMatrices(A, B);
+    } else if (op === 'transpose') {
+      result = transposeMatrix(A);
+    } else {
+      alert('Unknown operation');
+      return;
+    }
+  } catch (err) {
+    console.error(err);
+    return;
+  }
+  renderMatrix(result, resultMatrixDiv);
+});
+
+resetBtn.addEventListener('click', () => {
+  matricesInputDiv.innerHTML = '';
+  resultMatrixDiv.innerHTML = '';
+});

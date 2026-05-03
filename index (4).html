@@ -1,0 +1,41 @@
+const display = document.getElementById('display');
+let currentInput = '';
+let previousInput = '';
+let operator = null;
+
+function updateDisplay(value) {
+  display.textContent = value;
+}
+
+document.querySelector('.buttons').addEventListener('click', e => {
+  const val = e.target.getAttribute('data-value');
+  if (!val) return;
+  if (/\d/.test(val) || val === '.') {
+    currentInput += val;
+    updateDisplay(currentInput);
+  } else if (val === 'C') {
+    currentInput = '';
+    previousInput = '';
+    operator = null;
+    updateDisplay('0');
+  } else if (val === '=' ) {
+    if (operator && previousInput !== '') {
+      const result = eval(`${previousInput}${operator}${currentInput}`);
+      updateDisplay(result);
+      currentInput = result.toString();
+      previousInput = '';
+      operator = null;
+    }
+  } else {
+    // operator clicked
+    if (currentInput === '') return;
+    if (previousInput !== '') {
+      // compute previous first
+      currentInput = eval(`${previousInput}${operator}${currentInput}`);
+      updateDisplay(currentInput);
+    }
+    operator = val;
+    previousInput = currentInput;
+    currentInput = '';
+  }
+});
